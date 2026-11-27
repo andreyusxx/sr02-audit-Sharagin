@@ -61,10 +61,12 @@ public class ResultTable
             {
                 Participant a = active[j];
                 Participant b = active[j + 1];
-                if (b.Points > a.Points || (b.Points == a.Points
-                    && (b.ScoredFor - b.ScoredAgainst > a.ScoredFor - a.ScoredAgainst
-                    || (b.ScoredFor - b.ScoredAgainst == a.ScoredFor - a.ScoredAgainst
-                    && b.Wins > a.Wins))))
+                int goalDiffA = a.ScoredFor - a.ScoredAgainst;
+                int goalDiffB = b.ScoredFor - b.ScoredAgainst;
+                bool hasMorePoints = b.Points > a.Points;
+                bool hasBetterGoalDiff = b.Points == a.Points && goalDiffB > goalDiffA;
+                bool hasMoreWins = b.Points == a.Points && goalDiffB == goalDiffA && b.Wins > a.Wins;
+                if (hasMorePoints || hasBetterGoalDiff || hasMoreWins)
                 {
                     active[j] = b;
                     active[j + 1] = a;
@@ -77,10 +79,12 @@ public class ResultTable
         {
             Participant p = active[i];
             Participant up = active[Math.Max(0, i - 1)];
-            if (i == 0 || up.Points > p.Points || (up.Points == p.Points
-                && (up.ScoredFor - up.ScoredAgainst > p.ScoredFor - p.ScoredAgainst
-                || (up.ScoredFor - up.ScoredAgainst == p.ScoredFor - p.ScoredAgainst
-                && up.Wins > p.Wins))))
+            int goalDiffUp = up.ScoredFor - up.ScoredAgainst;
+            int goalDiffCurrent = p.ScoredFor - p.ScoredAgainst;
+            bool upHasMorePoints = up.Points > p.Points;
+            bool upHasBetterGoalDiff = up.Points == p.Points && goalDiffUp > goalDiffCurrent;
+            bool upHasMoreWins = up.Points == p.Points && goalDiffUp == goalDiffCurrent && up.Wins > p.Wins;
+            if (i == 0 || upHasMorePoints || upHasBetterGoalDiff || upHasMoreWins)
             {
                 place++;
             }
