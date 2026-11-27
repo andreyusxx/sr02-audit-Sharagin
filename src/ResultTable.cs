@@ -21,32 +21,43 @@ public class ResultTable
         repo = repository;
     }
 
-    public List<TableRow> Rank(List<Participant> teams, int winPoints, int round,
-        bool showDisqualified)
+    public List<TableRow> Rank(List<Participant> teams, RankOptions options)
     {
         // TODO TD-01: замінити падіння NullReferenceException на ArgumentNullException.ThrowIfNull(teams); строк — до ЛР 7
+        ArgumentNullException.ThrowIfNull(options);
         RankCalls++;
         Notes.Clear();
 
         var active = new List<Participant>();
         var dnf = new List<Participant>();
         var dq = new List<Participant>();
-        GroupAndScoreParticipants(teams, winPoints, active, dnf, dq);
+        GroupAndScoreParticipants(teams, options, active, dnf, dq);
 
         SortActiveTeams(active);
         var rows = BuildActiveRows(active);
 
         AppendOut(rows, dnf, StatusWithdrawn);
-        if (showDisqualified)
+        if (options.ShowDisqualified)
             AppendOut(rows, dq, StatusDisqualified);
 
-        EventLog.Write("table", "round " + round + ": " + rows.Count + " rows");
+        EventLog.Write("table", "round " + options.Round + ": " + rows.Count + " rows");
         return rows;
+    }
+
+    public List<TableRow> Rank(List<Participant> teams, int winPoints, int round,
+        bool showDisqualified)
+    {
+        return Rank(teams, new RankOptions
+        {
+            WinPoints = winPoints,
+            Round = round,
+            ShowDisqualified = showDisqualified
+        });
     }
 
     public List<TableRow> Rank(List<Participant> teams)
     {
-        return Rank(teams, DefaultWinPoints, 0, true);
+        return Rank(teams, new RankOptions());
     }
 
     public List<TableRow> RankDivision(string division, int round)
@@ -60,19 +71,19 @@ public class ResultTable
             Console.WriteLine("No teams in division " + division);
             return null;
         }
-        return Rank(list, DefaultWinPoints, round, true);
+        return Rank(list, new RankOptions { Round = round });
     }
 
     private void GroupAndScoreParticipants(
         List<Participant> teams,
-        int winPoints,
+        RankOptions options,
         List<Participant> active,
         List<Participant> dnf,
         List<Participant> dq)
     {
         foreach (var p in teams)
         {
-            p.Points = p.Wins * winPoints + p.Draws - p.PenaltyPoints;
+            p.Points = p.Wins * options.WinPoints + p.Draws - p.PenaltyPoints;
             if (p.Status == StatusDisqualified)
             {
                 Console.WriteLine("  (" + p.Name + " is disqualified, no place)");
@@ -80,7 +91,7 @@ public class ResultTable
             }
             else if (p.Status == StatusWithdrawn)
             {
-                HandleWithdrawnPoints(p);
+                HandleWithdrawnPoints(p, options.TodayProvider);
                 Notes.Add(p.Name + " withdrew");
                 dnf.Add(p);
             }
@@ -91,9 +102,9 @@ public class ResultTable
         }
     }
 
-    private void HandleWithdrawnPoints(Participant p)
+    private void HandleWithdrawnPoints(Participant p, Func<DateTime> todayProvider)
     {
-        if (DateTime.Today >= PointsAnnulmentCutoff)
+        if (todayProvider() >= PointsAnnulmentCutoff)
             return;
 
         if (p.Points != 0)
@@ -163,6 +174,14 @@ public class ResultTable
             Label = label
         };
     }
+}
+
+public class RankOptions
+{
+    public int WinPoints { get; init; } = 3;
+    public int Round { get; init; } = 0;
+    public bool ShowDisqualified { get; init; } = true;
+    public Func<DateTime> TodayProvider { get; init; } = () => DateTime.Today;
 }
 
 public class TableRow
