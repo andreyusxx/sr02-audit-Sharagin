@@ -2,15 +2,18 @@ namespace SportEvents;
 
 public class Participant
 {
-    public int Id;
-    public string Name;
-    public string City;
-    public string Division;
-    public int Wins, Draws, Losses;
-    public int ScoredFor, ScoredAgainst;
-    public int Points;
-    public int PenaltyPoints;
-    public string Status = "OK";
+    public int Id { get; }
+    public string Name { get; set; }
+    public string City { get; set; }
+    public string Division { get; set; }
+    public int Wins { get; set; }
+    public int Draws { get; set; }
+    public int Losses { get; set; }
+    public int ScoredFor { get; set; }
+    public int ScoredAgainst { get; set; }
+    public int Points { get; set; }
+    public int PenaltyPoints { get; set; }
+    public string Status { get; set; } = "OK";
 
     public int GoalDifference => ScoredFor - ScoredAgainst;
 

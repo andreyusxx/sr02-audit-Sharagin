@@ -4,6 +4,7 @@ namespace SportEvents;
 public class TournamentRepository
 {
     public static int nextMatchNo = 1;
+    // TODO TD-06: замінити публічні змінювані списки Teams та Matches на IReadOnlyList; строк — до ЛР 8
     public List<Participant> Teams = new List<Participant>();
     public List<Match> Matches = new List<Match>();
 
