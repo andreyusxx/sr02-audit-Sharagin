@@ -42,7 +42,7 @@ public class Program
         List<TableRow> rows = table.Rank(repo.ByDivision("A", true), 3, 10, true);
         printer.PrintTable("Division A after round 10", rows);
         Console.WriteLine("Notes: " + string.Join("; ", table.Notes));
-        printer.print_podium(rows);
+        printer.PrintPodium(rows);
         rows = table.Rank(repo.ByDivision("A", true), 2, 10, false);
         printer.PrintTable("Division A, archive scoring", rows);
         printer.PrintTable("Division B after round 10", table.RankDivision("B", 10));

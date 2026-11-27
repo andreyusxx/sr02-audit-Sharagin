@@ -21,7 +21,7 @@ public class ReportPrinter
     }
 
     // podium for the awards ceremony, places 1-3
-    public void print_podium(List<TableRow> rows)
+    public void PrintPodium(List<TableRow> rows)
     {
         foreach (TableRow r in rows)
         {
