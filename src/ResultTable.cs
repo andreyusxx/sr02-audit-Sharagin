@@ -99,8 +99,6 @@ public class ResultTable
         p.Points = 0;
     }
 
-    //active.Sort((x, y) => y.Points.CompareTo(x.Points));
-
     private static void SortActiveTeams(List<Participant> active)
     {
         for (int i = 0; i < active.Count - 1; i++)
