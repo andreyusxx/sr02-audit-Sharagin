@@ -17,12 +17,14 @@ public class ResultTable
 
     public ResultTable(TournamentRepository repository)
     {
+        ArgumentNullException.ThrowIfNull(repository);
         repo = repository;
     }
 
     public List<TableRow> Rank(List<Participant> teams, int winPoints, int round,
         bool showDisqualified)
     {
+        // TODO TD-01: замінити падіння NullReferenceException на ArgumentNullException.ThrowIfNull(teams); строк — до ЛР 7
         RankCalls++;
         Notes.Clear();
 

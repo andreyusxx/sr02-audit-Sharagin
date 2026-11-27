@@ -11,6 +11,7 @@ public class MatchService
 
     public MatchService(TournamentRepository repository)
     {
+        ArgumentNullException.ThrowIfNull(repository);
         repo = repository;
     }
 
@@ -121,6 +122,7 @@ public class MatchService
 
     private void ApplyResult(Match m)
     {
+        ArgumentNullException.ThrowIfNull(m);
         Participant home = repo.FindTeam(m.HomeId);
         Participant away = repo.FindTeam(m.AwayId);
         home.ScoredFor += m.HomeGoals;
