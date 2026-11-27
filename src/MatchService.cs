@@ -21,13 +21,21 @@ public class MatchService
         Participant h = repo.FindTeam(homeId);
         Participant a = repo.FindTeam(awayId);
         if (h == null || a == null)
+        {
             LastError = "Team not found";
-        else if (homeId == awayId || h.Division != a.Division)
-            LastError = "Bad pair";
-        else if (h.Status == "DQ" || a.Status == "DQ")
-            LastError = "Disqualified team cannot play";
-        if (LastError != "")
             return null;
+        }
+        if (homeId == awayId || h.Division != a.Division)
+        {
+            LastError = "Bad pair";
+            return null;
+        }
+        if (h.Status == "DQ" || a.Status == "DQ")
+        {
+            LastError = "Disqualified team cannot play";
+            return null;
+        }
+
         Match m = new Match();
         m.Code = repo.NewMatchCode();
         m.Round = round;
@@ -84,15 +92,27 @@ public class MatchService
         LastError = "";
         Match m = repo.FindMatch(code);
         if (m == null)
+        {
             LastError = "Match " + code + " not found";
-        else if (m.Status == MatchStatus.Cancelled || m.Status == MatchStatus.Finished)
-            LastError = "Match " + code + " is " + m.Status;
-        else if (home < 0 || away < 0 || home + away > MaxTotalGoals)   // typo in the sheet
-            LastError = "Bad score " + home + ":" + away;
-        else if (m.KickOff > DateTime.Now)
-            LastError = "Match " + code + " has not started yet";
-        if (LastError != "")
             return false;
+        }
+        if (m.Status == MatchStatus.Cancelled || m.Status == MatchStatus.Finished)
+        {
+            LastError = "Match " + code + " is " + m.Status;
+            return false;
+        }
+        // TODO TD-04: перевіряється сума голів home + away > 30 замість окремих показників; строк — до ЛР 8
+        if (home < 0 || away < 0 || home + away > MaxTotalGoals)   // typo in the sheet
+        {
+            LastError = "Bad score " + home + ":" + away;
+            return false;
+        }
+        if (m.KickOff > DateTime.Now)
+        {
+            LastError = "Match " + code + " has not started yet";
+            return false;
+        }
+
         m.HomeGoals = home;
         m.AwayGoals = away;
         ResultsEntered++;
