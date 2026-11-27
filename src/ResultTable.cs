@@ -117,13 +117,11 @@ public class ResultTable
 
     private static bool IsStrictlyBetter(Participant candidate, Participant current)
     {
-        int candidateGoalDiff = candidate.ScoredFor - candidate.ScoredAgainst;
-        int currentGoalDiff = current.ScoredFor - current.ScoredAgainst;
-
         bool hasMorePoints = candidate.Points > current.Points;
-        bool hasBetterGoalDiff = candidate.Points == current.Points && candidateGoalDiff > currentGoalDiff;
+        bool hasBetterGoalDiff = candidate.Points == current.Points
+            && candidate.GoalDifference > current.GoalDifference;
         bool hasMoreWins = candidate.Points == current.Points
-            && candidateGoalDiff == currentGoalDiff
+            && candidate.GoalDifference == current.GoalDifference
             && candidate.Wins > current.Wins;
 
         return hasMorePoints || hasBetterGoalDiff || hasMoreWins;
