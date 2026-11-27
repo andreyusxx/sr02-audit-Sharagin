@@ -20,90 +20,24 @@ public class ResultTable
         repo = repository;
     }
 
-    // winPoints: 3 з сезону 2019/20, архівні таблиці - по 2.
-    // DNF - після всіх без місця; DQ - в самому низу.
     public List<TableRow> Rank(List<Participant> teams, int winPoints, int round,
         bool showDisqualified)
     {
         RankCalls++;
         Notes.Clear();
-        var rows = new List<TableRow>();
+
         var active = new List<Participant>();
         var dnf = new List<Participant>();
         var dq = new List<Participant>();
-        foreach (var p in teams)
-        {
-            p.Points = p.Wins * winPoints + p.Draws - p.PenaltyPoints;
-            if (p.Status == StatusDisqualified)
-            {
-                Console.WriteLine("  (" + p.Name + " is disqualified, no place)");
-                dq.Add(p);
-            }
-            else if (p.Status == StatusWithdrawn)
-            {
-                if (DateTime.Today < PointsAnnulmentCutoff)
-                {
-                    if (p.Points != 0)
-                        Notes.Add(p.Name + ": " + p.Points + " pts annulled");
-                    p.Points = 0;
-                }
-                Notes.Add(p.Name + " withdrew");
-                dnf.Add(p);
-            }
-            else
-                active.Add(p);
-        }
+        GroupAndScoreParticipants(teams, winPoints, active, dnf, dq);
 
-        //active.Sort((x, y) => y.Points.CompareTo(x.Points));
-        for (int i = 0; i < active.Count - 1; i++)
-        {
-            for (int j = 0; j < active.Count - 1 - i; j++)
-            {
-                Participant a = active[j];
-                Participant b = active[j + 1];
-                int goalDiffA = a.ScoredFor - a.ScoredAgainst;
-                int goalDiffB = b.ScoredFor - b.ScoredAgainst;
-                bool hasMorePoints = b.Points > a.Points;
-                bool hasBetterGoalDiff = b.Points == a.Points && goalDiffB > goalDiffA;
-                bool hasMoreWins = b.Points == a.Points && goalDiffB == goalDiffA && b.Wins > a.Wins;
-                if (hasMorePoints || hasBetterGoalDiff || hasMoreWins)
-                {
-                    active[j] = b;
-                    active[j + 1] = a;
-                }
-            }
-        }
-
-        int place = 0;
-        for (int i = 0; i < active.Count; i++)
-        {
-            Participant p = active[i];
-            Participant up = active[Math.Max(0, i - 1)];
-            int goalDiffUp = up.ScoredFor - up.ScoredAgainst;
-            int goalDiffCurrent = p.ScoredFor - p.ScoredAgainst;
-            bool upHasMorePoints = up.Points > p.Points;
-            bool upHasBetterGoalDiff = up.Points == p.Points && goalDiffUp > goalDiffCurrent;
-            bool upHasMoreWins = up.Points == p.Points && goalDiffUp == goalDiffCurrent && up.Wins > p.Wins;
-            if (i == 0 || upHasMorePoints || upHasBetterGoalDiff || upHasMoreWins)
-            {
-                place++;
-            }
-            var row = new TableRow();
-            row.Name = p.Name;
-            row.Wins = p.Wins;
-            row.Draws = p.Draws;
-            row.Losses = p.Losses;
-            row.ScoredFor = p.ScoredFor;
-            row.ScoredAgainst = p.ScoredAgainst;
-            row.Points = p.Points;
-            row.Place = place;
-            row.Label = place.ToString();
-            rows.Add(row);
-        }
+        SortActiveTeams(active);
+        var rows = BuildActiveRows(active);
 
         AppendOut(rows, dnf, StatusWithdrawn);
         if (showDisqualified)
             AppendOut(rows, dq, StatusDisqualified);
+
         EventLog.Write("table", "round " + round + ": " + rows.Count + " rows");
         return rows;
     }
@@ -111,24 +45,6 @@ public class ResultTable
     public List<TableRow> Rank(List<Participant> teams)
     {
         return Rank(teams, DefaultWinPoints, 0, true);
-    }
-
-    private void AppendOut(List<TableRow> rows, List<Participant> list, string label)
-    {
-        foreach (var p in list)
-        {
-            var row = new TableRow();
-            row.Name = p.Name;
-            row.Wins = p.Wins;
-            row.Draws = p.Draws;
-            row.Losses = p.Losses;
-            row.ScoredFor = p.ScoredFor;
-            row.ScoredAgainst = p.ScoredAgainst;
-            row.Points = p.Points;
-            row.Place = 0;
-            row.Label = label;
-            rows.Add(row);
-        }
     }
 
     public List<TableRow> RankDivision(string division, int round)
@@ -143,6 +59,111 @@ public class ResultTable
             return null;
         }
         return Rank(list, DefaultWinPoints, round, true);
+    }
+
+    private void GroupAndScoreParticipants(
+        List<Participant> teams,
+        int winPoints,
+        List<Participant> active,
+        List<Participant> dnf,
+        List<Participant> dq)
+    {
+        foreach (var p in teams)
+        {
+            p.Points = p.Wins * winPoints + p.Draws - p.PenaltyPoints;
+            if (p.Status == StatusDisqualified)
+            {
+                Console.WriteLine("  (" + p.Name + " is disqualified, no place)");
+                dq.Add(p);
+            }
+            else if (p.Status == StatusWithdrawn)
+            {
+                HandleWithdrawnPoints(p);
+                Notes.Add(p.Name + " withdrew");
+                dnf.Add(p);
+            }
+            else
+            {
+                active.Add(p);
+            }
+        }
+    }
+
+    private void HandleWithdrawnPoints(Participant p)
+    {
+        if (DateTime.Today >= PointsAnnulmentCutoff)
+            return;
+
+        if (p.Points != 0)
+            Notes.Add(p.Name + ": " + p.Points + " pts annulled");
+        p.Points = 0;
+    }
+
+    //active.Sort((x, y) => y.Points.CompareTo(x.Points));
+
+    private static void SortActiveTeams(List<Participant> active)
+    {
+        for (int i = 0; i < active.Count - 1; i++)
+        {
+            for (int j = 0; j < active.Count - 1 - i; j++)
+            {
+                if (IsStrictlyBetter(active[j + 1], active[j]))
+                {
+                    (active[j], active[j + 1]) = (active[j + 1], active[j]);
+                }
+            }
+        }
+    }
+
+    private static bool IsStrictlyBetter(Participant candidate, Participant current)
+    {
+        int candidateGoalDiff = candidate.ScoredFor - candidate.ScoredAgainst;
+        int currentGoalDiff = current.ScoredFor - current.ScoredAgainst;
+
+        bool hasMorePoints = candidate.Points > current.Points;
+        bool hasBetterGoalDiff = candidate.Points == current.Points && candidateGoalDiff > currentGoalDiff;
+        bool hasMoreWins = candidate.Points == current.Points
+            && candidateGoalDiff == currentGoalDiff
+            && candidate.Wins > current.Wins;
+
+        return hasMorePoints || hasBetterGoalDiff || hasMoreWins;
+    }
+
+    private static List<TableRow> BuildActiveRows(List<Participant> active)
+    {
+        var rows = new List<TableRow>();
+        int place = 0;
+        for (int i = 0; i < active.Count; i++)
+        {
+            Participant current = active[i];
+            if (i == 0 || IsStrictlyBetter(active[i - 1], current))
+                place++;
+
+            rows.Add(CreateTableRow(current, place, place.ToString()));
+        }
+        return rows;
+    }
+
+    private static void AppendOut(List<TableRow> rows, List<Participant> list, string label)
+    {
+        foreach (var p in list)
+            rows.Add(CreateTableRow(p, 0, label));
+    }
+
+    private static TableRow CreateTableRow(Participant p, int place, string label)
+    {
+        return new TableRow
+        {
+            Name = p.Name,
+            Wins = p.Wins,
+            Draws = p.Draws,
+            Losses = p.Losses,
+            ScoredFor = p.ScoredFor,
+            ScoredAgainst = p.ScoredAgainst,
+            Points = p.Points,
+            Place = place,
+            Label = label
+        };
     }
 }
 
