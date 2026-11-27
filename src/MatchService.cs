@@ -7,6 +7,7 @@ public class MatchService
     public string LastError = "";
     public int ResultsEntered = 0;
     private TournamentRepository repo;
+    private const int MaxTotalGoals = 30;
 
     public MatchService(TournamentRepository repository)
     {
@@ -86,7 +87,7 @@ public class MatchService
             LastError = "Match " + code + " not found";
         else if (m.Status == MatchStatus.Cancelled || m.Status == MatchStatus.Finished)
             LastError = "Match " + code + " is " + m.Status;
-        else if (home < 0 || away < 0 || home + away > 30)   // typo in the sheet
+        else if (home < 0 || away < 0 || home + away > MaxTotalGoals)   // typo in the sheet
             LastError = "Bad score " + home + ":" + away;
         else if (m.KickOff > DateTime.Now)
             LastError = "Match " + code + " has not started yet";

@@ -4,6 +4,11 @@ namespace SportEvents;
 // Повна рівність - спільне місце, за алфавітом (п. 7.3).
 public class ResultTable
 {
+    private const int DefaultWinPoints = 3;
+    private const string StatusDisqualified = "DQ";
+    private const string StatusWithdrawn = "DNF";
+    private static readonly DateTime PointsAnnulmentCutoff = new DateTime(2024, 8, 1);
+
     public static int RankCalls = 0;
     public List<string> Notes = new List<string>();   // для протоколу комітету
     private TournamentRepository repo;
@@ -17,7 +22,6 @@ public class ResultTable
 
     // winPoints: 3 з сезону 2019/20, архівні таблиці - по 2.
     // DNF - після всіх без місця; DQ - в самому низу.
-    // TODO: п. 7.3 - особисті зустрічі замість перемог
     public List<TableRow> Rank(List<Participant> teams, int winPoints, int round,
         bool showDisqualified)
     {
@@ -30,16 +34,15 @@ public class ResultTable
         foreach (var p in teams)
         {
             p.Points = p.Wins * winPoints + p.Draws - p.PenaltyPoints;
-            if (p.Status == "DQ")
+            if (p.Status == StatusDisqualified)
             {
                 Console.WriteLine("  (" + p.Name + " is disqualified, no place)");
                 dq.Add(p);
             }
-            else if (p.Status == "DNF")
+            else if (p.Status == StatusWithdrawn)
             {
-                if (DateTime.Today < new DateTime(2024, 8, 1))
+                if (DateTime.Today < PointsAnnulmentCutoff)
                 {
-                    // до сезону 2024/25 очки анулювались
                     if (p.Points != 0)
                         Notes.Add(p.Name + ": " + p.Points + " pts annulled");
                     p.Points = 0;
@@ -50,7 +53,8 @@ public class ResultTable
             else
                 active.Add(p);
         }
-        // бульбашка: List.Sort міняв місцями рівні команди
+
+        //active.Sort((x, y) => y.Points.CompareTo(x.Points));
         for (int i = 0; i < active.Count - 1; i++)
         {
             for (int j = 0; j < active.Count - 1 - i; j++)
@@ -67,14 +71,12 @@ public class ResultTable
                 }
             }
         }
-        //active.Sort((x, y) => x.Points != y.Points ? y.Points - x.Points
-        //    : (y.ScoredFor - y.ScoredAgainst) - (x.ScoredFor - x.ScoredAgainst));
+
         int place = 0;
         for (int i = 0; i < active.Count; i++)
         {
             Participant p = active[i];
             Participant up = active[Math.Max(0, i - 1)];
-            // нове місце, якщо команда вище строго краща
             if (i == 0 || up.Points > p.Points || (up.Points == p.Points
                 && (up.ScoredFor - up.ScoredAgainst > p.ScoredFor - p.ScoredAgainst
                 || (up.ScoredFor - up.ScoredAgainst == p.ScoredFor - p.ScoredAgainst
@@ -94,17 +96,17 @@ public class ResultTable
             row.Label = place.ToString();
             rows.Add(row);
         }
-        AppendOut(rows, dnf, "DNF");
+
+        AppendOut(rows, dnf, StatusWithdrawn);
         if (showDisqualified)
-            AppendOut(rows, dq, "DQ");
+            AppendOut(rows, dq, StatusDisqualified);
         EventLog.Write("table", "round " + round + ": " + rows.Count + " rows");
         return rows;
     }
 
-    // старий виклик з першої версії сайту
     public List<TableRow> Rank(List<Participant> teams)
     {
-        return Rank(teams, 3, 0, true);
+        return Rank(teams, DefaultWinPoints, 0, true);
     }
 
     private void AppendOut(List<TableRow> rows, List<Participant> list, string label)
@@ -125,7 +127,6 @@ public class ResultTable
         }
     }
 
-    // для сайту: поки матч туру ще йде, таблицю не даємо
     public List<TableRow> RankDivision(string division, int round)
     {
         foreach (Match m in repo.Matches)
@@ -137,15 +138,14 @@ public class ResultTable
             Console.WriteLine("No teams in division " + division);
             return null;
         }
-        return Rank(list, 3, round, true);
+        return Rank(list, DefaultWinPoints, round, true);
     }
 }
 
-// Рядок таблиці для друку.
 public class TableRow
 {
     public int Place;
-    public string Label;             // місце числом або "DNF" / "DQ"
+    public string Label;
     public string Name;
     public int Wins, Draws, Losses;
     public int ScoredFor, ScoredAgainst;
