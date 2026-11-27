@@ -47,28 +47,19 @@ public class TournamentRepository
 
     // Перенесення зі старої таблиці (Excel) посеред сезону.
     // Назва;Місто;Ліга;В;Н;П;Забито;Пропущено[;Статус]
+    // TODO TD-05: замінити порожній catch на явне логування помилок валідації CSV; строк — наступний спринт
     public int ImportTeams(string[] lines)
     {
         int cnt = 0;
         foreach (string ln in lines)
         {
-            if (ln == null || ln.Trim() == "" || ln.StartsWith("#"))
+            if (IsCommentOrEmpty(ln))
                 continue;
             try
             {
                 string[] f = ln.Split(';');
-                string div = f[2].Trim().ToUpper();
-                if (div != "A" && div != "B")
-                    div = "B";   // тимчасово: в Excel ще є стара ліга "C"
-                Participant p = new Participant(Teams.Count + 1, f[0].Trim(), f[1].Trim(), div);
+                Participant p = ParseParticipantRow(f);
                 Teams.Add(p);
-                p.Wins = int.Parse(f[3]);
-                p.Draws = int.Parse(f[4]);
-                p.Losses = int.Parse(f[5]);
-                p.ScoredFor = int.Parse(f[6]);
-                p.ScoredAgainst = int.Parse(f[7]);
-                if (f.Length > 8 && f[8].Trim() != "")
-                    p.Status = f[8].Trim().ToUpper();
                 cnt++;
             }
             catch (Exception)   // кривий рядок пропускаємо
@@ -76,6 +67,33 @@ public class TournamentRepository
             }
         }
         return cnt;
+    }
+
+    private static bool IsCommentOrEmpty(string line)
+    {
+        return line == null || line.Trim() == "" || line.StartsWith("#");
+    }
+
+    private static string NormalizeDivision(string rawDivision)
+    {
+        string div = rawDivision.Trim().ToUpper();
+        if (div != "A" && div != "B")
+            return "B";   // тимчасово: в Excel ще є стара ліга "C"
+        return div;
+    }
+
+    private Participant ParseParticipantRow(string[] f)
+    {
+        string div = NormalizeDivision(f[2]);
+        Participant p = new Participant(Teams.Count + 1, f[0].Trim(), f[1].Trim(), div);
+        p.Wins = int.Parse(f[3]);
+        p.Draws = int.Parse(f[4]);
+        p.Losses = int.Parse(f[5]);
+        p.ScoredFor = int.Parse(f[6]);
+        p.ScoredAgainst = int.Parse(f[7]);
+        if (f.Length > 8 && f[8].Trim() != "")
+            p.Status = f[8].Trim().ToUpper();
+        return p;
     }
 
     public void PrintDivision(string division)
