@@ -128,6 +128,7 @@ public class ResultTable
 
     private static bool IsStrictlyBetter(Participant candidate, Participant current)
     {
+        // TODO TD-02: додати 4-й рівень порівняння за алфавітом (п. 7.3) після узгодження з регламентом; строк — до ЛР 7
         bool hasMorePoints = candidate.Points > current.Points;
         bool hasBetterGoalDiff = candidate.Points == current.Points
             && candidate.GoalDifference > current.GoalDifference;
@@ -140,6 +141,7 @@ public class ResultTable
 
     private static List<TableRow> BuildActiveRows(List<Participant> active)
     {
+        // TODO TD-03: замінити place++ на place = i + 1 після поділу позиції; строк — до ЛР 7
         var rows = new List<TableRow>();
         int place = 0;
         for (int i = 0; i < active.Count; i++)

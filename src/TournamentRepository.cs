@@ -60,7 +60,6 @@ public class TournamentRepository
             {
                 string[] f = ln.Split(';');
                 Participant p = ParseParticipantRow(f);
-                Teams.Add(p);
                 cnt++;
             }
             catch (Exception)   // кривий рядок пропускаємо
@@ -87,6 +86,7 @@ public class TournamentRepository
     {
         string div = NormalizeDivision(f[2]);
         Participant p = new Participant(Teams.Count + 1, f[0].Trim(), f[1].Trim(), div);
+        Teams.Add(p);
         p.Wins = int.Parse(f[3]);
         p.Draws = int.Parse(f[4]);
         p.Losses = int.Parse(f[5]);
@@ -104,14 +104,7 @@ public class TournamentRepository
         {
             if (r.Division != division)
                 continue;
-            Console.Write(("#" + r.Id).PadRight(4));
-            string line = r.Name.PadRight(20);
-            line += r.Wins.ToString().PadLeft(4);
-            line += r.Draws.ToString().PadLeft(4);
-            line += r.Losses.ToString().PadLeft(4);
-            line += (r.ScoredFor + ":" + r.ScoredAgainst).PadLeft(8);
-            line += r.Points.ToString().PadLeft(5);
-            Console.WriteLine(line);
+            Console.WriteLine(ReportPrinter.FormatRow("#" + r.Id, r.Name, r.Wins, r.Draws, r.Losses, r.ScoredFor, r.ScoredAgainst, r.Points));
         }
     }
 }

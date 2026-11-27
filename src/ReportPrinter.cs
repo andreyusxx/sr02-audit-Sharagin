@@ -9,14 +9,7 @@ public class ReportPrinter
         Console.WriteLine("Pos Team                   W   D   L   Goals  Pts");
         foreach (TableRow r in rows)
         {
-            Console.Write(r.Label.PadRight(4));
-            string line = r.Name.PadRight(20);
-            line += r.Wins.ToString().PadLeft(4);
-            line += r.Draws.ToString().PadLeft(4);
-            line += r.Losses.ToString().PadLeft(4);
-            line += (r.ScoredFor + ":" + r.ScoredAgainst).PadLeft(8);
-            line += r.Points.ToString().PadLeft(5);
-            Console.WriteLine(line);
+            Console.WriteLine(FormatRow(r.Label, r.Name, r.Wins, r.Draws, r.Losses, r.ScoredFor, r.ScoredAgainst, r.Points));
         }
     }
 
@@ -27,19 +20,29 @@ public class ReportPrinter
         {
             if (r.Place < 1 || r.Place > 3)
                 continue;
-            string medal = "Bronze";
-            if (r.Place == 1)
-                medal = "Gold";
-            else if (r.Place == 2)
-                medal = "Silver";
-            Console.Write(medal.PadRight(8));
-            string line = r.Name.PadRight(20);
-            line += r.Wins.ToString().PadLeft(4);
-            line += r.Draws.ToString().PadLeft(4);
-            line += r.Losses.ToString().PadLeft(4);
-            line += (r.ScoredFor + ":" + r.ScoredAgainst).PadLeft(8);
-            line += r.Points.ToString().PadLeft(5);
-            Console.WriteLine(line);
+            string medal = r.Place == 1 ? "Gold" : r.Place == 2 ? "Silver" : "Bronze";
+            Console.WriteLine(FormatRow(medal, r.Name, r.Wins, r.Draws, r.Losses, r.ScoredFor, r.ScoredAgainst, r.Points, 8));
         }
+    }
+
+    public static string FormatRow(
+        string prefix,
+        string name,
+        int wins,
+        int draws,
+        int losses,
+        int scoredFor,
+        int scoredAgainst,
+        int points,
+        int prefixWidth = 4)
+    {
+        string line = prefix.PadRight(prefixWidth);
+        line += name.PadRight(20);
+        line += wins.ToString().PadLeft(4);
+        line += draws.ToString().PadLeft(4);
+        line += losses.ToString().PadLeft(4);
+        line += (scoredFor + ":" + scoredAgainst).PadLeft(8);
+        line += points.ToString().PadLeft(5);
+        return line;
     }
 }
